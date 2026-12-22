@@ -2,13 +2,6 @@
 
 MCP server for 3D printing filament data and material science knowledge.
 
-## Stack Profiles
-
-- MCP stack profile: `../../stacks/mcp/`
-- TypeScript stack profile: `../../stacks/typescript/`
-
-Read both stack profiles before writing any code.
-
 ## Architecture
 
 - **Embedded data**: SpoolmanDB JSON ingested into SQLite at build time
