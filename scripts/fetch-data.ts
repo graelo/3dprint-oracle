@@ -138,15 +138,21 @@ export function parseManufacturerFile(
 const REPO = 'Donkie/SpoolmanDB';
 const API_BASE = `https://api.github.com/repos/${REPO}`;
 
-async function fetchJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, {
-    headers: {
-      Accept: 'application/vnd.github.v3+json',
-      'User-Agent': '3dprint-oracle',
-    },
-  });
+export async function fetchJson<T>(url: string): Promise<T> {
+  const headers: Record<string, string> = {
+    Accept: 'application/vnd.github.v3+json',
+    'User-Agent': '3dprint-oracle',
+  };
+  if (process.env.GH_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GH_TOKEN}`;
+  }
+
+  const res = await fetch(url, { headers });
   if (!res.ok) {
-    throw new Error(`GitHub API error ${res.status}: ${url}`);
+    const body = await res.text();
+    throw new Error(
+      `GitHub API error ${res.status}: ${url}${body ? `\n${body}` : ''}`,
+    );
   }
   return res.json() as Promise<T>;
 }

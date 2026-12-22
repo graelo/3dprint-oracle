@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import {
+  fetchJson,
   parseManufacturerFile,
   type RawManufacturerFile,
 } from '../scripts/fetch-data.js';
@@ -21,6 +22,47 @@ const SAMPLE: RawManufacturerFile = {
     },
   ],
 };
+
+describe('fetchJson', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('authenticates GitHub API requests with GH_TOKEN', async () => {
+    vi.stubEnv('GH_TOKEN', 'test-token');
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ sha: 'abc123' }), { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const url = 'https://api.github.com/repos/Donkie/SpoolmanDB/commits/main';
+
+    await expect(fetchJson(url)).resolves.toEqual({ sha: 'abc123' });
+    expect(fetchMock).toHaveBeenCalledWith(
+      url,
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Accept: 'application/vnd.github.v3+json',
+          'User-Agent': '3dprint-oracle',
+          Authorization: 'Bearer test-token',
+        }),
+      }),
+    );
+  });
+
+  it('includes the GitHub response body in API errors', async () => {
+    vi.stubEnv('GH_TOKEN', '');
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response('API rate limit exceeded', { status: 403 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const url = 'https://api.github.com/repos/Donkie/SpoolmanDB/commits/main';
+
+    await expect(fetchJson(url)).rejects.toThrow(
+      `GitHub API error 403: ${url}\nAPI rate limit exceeded`,
+    );
+  });
+});
 
 describe('parseManufacturerFile', () => {
   it('expands filaments into one row per color x diameter x weight', () => {
